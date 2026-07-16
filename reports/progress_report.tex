@@ -31,13 +31,13 @@
 
 The goal of this project is to recommend recipes from a user-provided list of ingredients. For example, if the input is ``eggs, milk, cheese'', the output should be a ranked list of recipes that are likely to be useful for those ingredients. This is interesting because ingredient-based recipe search is a practical problem: people often decide what to cook based on what they already have, not based on a recipe title.
 
-The project compares two retrieval approaches. The baseline is TF-IDF over cleaned ingredient text with cosine similarity. The primary model uses a Sentence-BERT-compatible transformer, initially \texttt{sentence-transformers/all-MiniLM-L6-v2}, with preliminary fine-tuning on recipe ingredient queries. Deep learning is reasonable here because a transformer can potentially learn semantic similarity between ingredient lists and recipe descriptions beyond exact word overlap. However, a simple TF-IDF baseline is still important because ingredients are short text fields where exact overlap can be strong.
+The project compares two retrieval approaches. The baseline is TF-IDF over cleaned ingredient text with cosine similarity. The primary model uses the pretrained Sentence-BERT model \texttt{sentence-transformers/all-MiniLM-L6-v2}, with preliminary fine-tuning on recipe ingredient queries. Deep learning is reasonable here because a transformer can potentially learn semantic similarity between ingredient lists and recipe descriptions beyond exact word overlap. However, a simple TF-IDF baseline is still important because ingredients are short text fields where exact overlap can be strong.
 
 \section*{Notable Contribution}
 
 \subsection*{Data Processing}
 
-I used the Food.com Recipes and Interactions dataset from Kaggle. The raw files used were \texttt{RAW\_recipes.csv} and \texttt{RAW\_interactions.csv}. The cleaning script parses the list-like ingredient column, lowercases ingredients, removes punctuation, removes duplicate ingredients inside the same recipe, and saves cleaned ingredient strings for retrieval. Recipes are split by recipe ID into train, validation, and test sets to avoid having the same recipe appear in more than one split.
+I used the Food.com Recipes and Interactions dataset available through Kaggle. The raw files used were \texttt{RAW\_recipes.csv} and \texttt{RAW\_interactions.csv}. The cleaning script parses the list-like ingredient column, lowercases ingredients, removes punctuation, removes duplicate ingredients inside the same recipe, and saves cleaned ingredient strings for retrieval. Recipes are split by recipe ID into train, validation, and test sets to avoid having the same recipe appear in more than one split.
 
 \begin{table}[h]
 \centering
@@ -66,7 +66,7 @@ Missing reviews & 169 \\
 \centering
 \includegraphics[width=0.47\textwidth]{ingredient_count_hist.png}
 \includegraphics[width=0.47\textwidth]{top_ingredients.png}
-\caption{Left: distribution of ingredient counts per recipe. Right: most frequent cleaned ingredients.}
+\caption{Distribution of cleaned ingredient counts per recipe (left) and the most frequent cleaned ingredients after preprocessing (right).}
 \label{fig:eda}
 \end{figure}
 
@@ -78,7 +78,7 @@ For final testing on unseen data, I plan to manually create a small set of ingre
 
 \subsection*{Evaluation Setup}
 
-For this progress report, I evaluated both models using partial ingredient queries. For each validation recipe, only about half of its ingredients are shown as the query. The original source recipe is excluded from the ranked results, so the model is not rewarded for simply returning the recipe that generated the query. A different recipe is counted as relevant if its cleaned ingredient set has Jaccard similarity of at least 0.25 with the source recipe's full ingredient set. This is a proxy label, not a perfect human relevance label, but it gives a reproducible way to compare models at this stage.
+For this progress report, I evaluated both models using partial ingredient queries. For each validation recipe, only about half of its ingredients are shown as the query. The original source recipe is excluded from the ranked results, so the model is not rewarded for simply returning the recipe that generated the query. A different recipe is counted as relevant if its cleaned ingredient set has Jaccard similarity of at least 0.25 with the source recipe's full ingredient set. A threshold of 0.25 was chosen because it typically indicates meaningful ingredient overlap while still allowing multiple relevant recipes for evaluation. This is a proxy label, not a perfect human relevance label, but it gives a reproducible way to compare models at this stage.
 
 Both models below were evaluated on the same validation subset: 2,000 candidate recipes and 71 validation queries that had at least one relevant recipe under this rule.
 
@@ -105,9 +105,9 @@ Qualitatively, the TF-IDF baseline often finds recipes with direct ingredient ov
 
 \subsection*{Primary Model}
 
-The primary model uses \texttt{sentence-transformers/all-MiniLM-L6-v2}. For this progress checkpoint, I fine-tuned it for one epoch using 300 training examples. Each example pairs a partial ingredient query with the corresponding full recipe text, using Multiple Negatives Ranking Loss through SentenceTransformers/PyTorch. This is intentionally small so that I could verify the full training and evaluation pipeline before spending more time on model tuning.
+The primary model uses the pretrained Sentence-BERT model \texttt{sentence-transformers/all-MiniLM-L6-v2}. For this progress checkpoint, I fine-tuned it for one epoch using 300 training examples. Each example pairs a partial ingredient query with the corresponding full recipe text, using Multiple Negatives Ranking Loss through SentenceTransformers/PyTorch. This is intentionally small so that I could verify the full training and evaluation pipeline before spending more time on model tuning.
 
-The preliminary neural model does not beat the TF-IDF baseline yet. This is not surprising because the run used only 300 training pairs and a simple proxy relevance label. Still, the run is useful because it confirms that the transformer model can be loaded, fine-tuned, saved locally, and evaluated with the same retrieval metrics as the baseline.
+The preliminary neural model does not outperform TF-IDF yet because it was fine-tuned for only one epoch on 300 training pairs. In contrast, TF-IDF performs well on short ingredient queries where exact lexical overlap is often highly informative. Still, the run is useful because it confirms that the transformer model can be loaded, fine-tuned, saved locally, and evaluated with the same retrieval metrics as the baseline.
 
 One qualitative example is the query ``crabmeat, flour, lemon juice, onion'' from a Maryland cream of crab soup recipe. The neural model returned crabmeat stuffed shrimp, mock lobster casserole, decadent and easy crab bisque, Mediterranean lentil soup with spinach, and lobster rangoon. This suggests the model can capture some seafood/soup similarity, although not every top result is clearly relevant.
 
@@ -118,12 +118,12 @@ The project is feasible because the dataset is cleaned, train/validation/test sp
 \newpage
 \section*{References}
 
-Food.com Recipes and Interactions dataset, Kaggle. \url{https://www.kaggle.com/datasets/shuyangli94/food-com-recipes-and-user-interactions}
+Shuyang Li. Food.com Recipes and Interactions dataset. Kaggle. \url{https://www.kaggle.com/datasets/shuyangli94/food-com-recipes-and-user-interactions}
 
 Nils Reimers and Iryna Gurevych. Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. EMNLP-IJCNLP, 2019.
 
-PyTorch. \url{https://pytorch.org/}
+PyTorch Contributors. PyTorch. \url{https://pytorch.org/}
 
-SentenceTransformers documentation. \url{https://www.sbert.net/}
+SentenceTransformers Contributors. SentenceTransformers documentation. \url{https://www.sbert.net/}
 
 \end{document}
