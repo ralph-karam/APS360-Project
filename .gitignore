@@ -1,0 +1,63 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+kaggle.json
+.kaggle/
+
+# Raw and large generated data
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Model artifacts and caches
+models/
+checkpoints/
+artifacts/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.faiss
+*.npy
+*.npz
+*.parquet
+*.feather
+*.pkl
+*.joblib
+
+# Hugging Face and experiment caches
+.cache/
+wandb/
+mlruns/
+runs/
+
+# Results and figures are intentionally allowed so small reproducible report
+# evidence can be committed. Large binary artifacts are ignored above.
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

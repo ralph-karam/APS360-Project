@@ -1,0 +1,129 @@
+\documentclass[final]{article}
+
+\usepackage{APS360}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{multirow}
+\graphicspath{{../figures/}{figures/}}
+
+\title{Progress Report: Deep Learning-Based Recipe Recommendation}
+
+\author{%
+  Ralph Karam \\
+  APS360: Fundamentals of Deep Learning\\
+  GitHub: \url{https://github.com/ralph-karam/APS360-Project}
+}
+
+\begin{document}
+
+\maketitle
+\vspace{-0.45in}
+
+\section*{Brief Project Description}
+
+The goal of this project is to recommend recipes from a user-provided list of ingredients. For example, if the input is ``eggs, milk, cheese'', the output should be a ranked list of recipes that are likely to be useful for those ingredients. This is interesting because ingredient-based recipe search is a practical problem: people often decide what to cook based on what they already have, not based on a recipe title.
+
+The project compares two retrieval approaches. The baseline is TF-IDF over cleaned ingredient text with cosine similarity. The primary model uses a Sentence-BERT-compatible transformer, initially \texttt{sentence-transformers/all-MiniLM-L6-v2}, with preliminary fine-tuning on recipe ingredient queries. Deep learning is reasonable here because a transformer can potentially learn semantic similarity between ingredient lists and recipe descriptions beyond exact word overlap. However, a simple TF-IDF baseline is still important because ingredients are short text fields where exact overlap can be strong.
+
+\section*{Notable Contribution}
+
+\subsection*{Data Processing}
+
+I used the Food.com Recipes and Interactions dataset from Kaggle. The raw files used were \texttt{RAW\_recipes.csv} and \texttt{RAW\_interactions.csv}. The cleaning script parses the list-like ingredient column, lowercases ingredients, removes punctuation, removes duplicate ingredients inside the same recipe, and saves cleaned ingredient strings for retrieval. Recipes are split by recipe ID into train, validation, and test sets to avoid having the same recipe appear in more than one split.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lr}
+\toprule
+Statistic & Value \\
+\midrule
+Raw recipes & 231,637 \\
+Cleaned recipes & 231,637 \\
+Interactions & 1,132,367 \\
+Unique cleaned ingredients & 14,912 \\
+Average ingredients per recipe & 9.05 \\
+Median ingredients per recipe & 9.00 \\
+Train / validation / test recipes & 162,145 / 34,746 / 34,746 \\
+Missing recipe names & 1 \\
+Missing recipe descriptions & 4,979 \\
+Missing reviews & 169 \\
+\bottomrule
+\end{tabular}
+\caption{Dataset statistics after preprocessing.}
+\label{tab:data}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.47\textwidth]{ingredient_count_hist.png}
+\includegraphics[width=0.47\textwidth]{top_ingredients.png}
+\caption{Left: distribution of ingredient counts per recipe. Right: most frequent cleaned ingredients.}
+\label{fig:eda}
+\end{figure}
+
+The interaction ratings are skewed positive: 816,364 reviews have rating 5, while 60,847 have rating 0. Because ratings do not directly label whether an ingredient query is relevant to a recipe, I did not use ratings as the main relevance labels for the current retrieval evaluation.
+
+An example cleaned recipe is \textit{all in the kitchen chili}: ground beef, yellow onions, diced tomatoes, tomato paste, tomato soup, rotel tomatoes, kidney beans, water, chili powder, ground cumin, salt, lettuce, cheddar cheese.
+
+For final testing on unseen data, I plan to manually create a small set of ingredient combinations that are not used during development. I will define relevance by manually checking whether retrieved recipes reasonably use the query ingredients and make sense as a recommendation.
+
+\subsection*{Evaluation Setup}
+
+For this progress report, I evaluated both models using partial ingredient queries. For each validation recipe, only about half of its ingredients are shown as the query. The original source recipe is excluded from the ranked results, so the model is not rewarded for simply returning the recipe that generated the query. A different recipe is counted as relevant if its cleaned ingredient set has Jaccard similarity of at least 0.25 with the source recipe's full ingredient set. This is a proxy label, not a perfect human relevance label, but it gives a reproducible way to compare models at this stage.
+
+Both models below were evaluated on the same validation subset: 2,000 candidate recipes and 71 validation queries that had at least one relevant recipe under this rule.
+
+\subsection*{Baseline Model}
+
+The baseline model represents each recipe by the cleaned ingredient text and fits a TF-IDF vectorizer on the training recipes only. At evaluation time, the partial ingredient query is transformed using the same vectorizer, and recipes are ranked by cosine similarity.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Model & Precision@5 & Recall@5 & MRR@10 & nDCG@10 \\
+\midrule
+TF-IDF baseline & 0.1493 & 0.1434 & 0.3804 & 0.2568 \\
+Sentence-BERT preliminary & 0.1239 & 0.1022 & 0.2565 & 0.1778 \\
+\bottomrule
+\end{tabular}
+\caption{Validation retrieval results. Both rows use the same 2,000-candidate validation subset and 71 evaluated queries.}
+\label{tab:results}
+\end{table}
+
+Qualitatively, the TF-IDF baseline often finds recipes with direct ingredient overlap. For the query ingredients ``all purpose flour, manchego cheese, unsalted butter'' from a manchego cracker recipe, the top recommendations included baked tomato nests, honey glazed fried manchego cheese, and basic food processor pie crust. This is partly sensible because the model finds cheese/flour/butter overlap, but it can also return recipes that match only common ingredients.
+
+\subsection*{Primary Model}
+
+The primary model uses \texttt{sentence-transformers/all-MiniLM-L6-v2}. For this progress checkpoint, I fine-tuned it for one epoch using 300 training examples. Each example pairs a partial ingredient query with the corresponding full recipe text, using Multiple Negatives Ranking Loss through SentenceTransformers/PyTorch. This is intentionally small so that I could verify the full training and evaluation pipeline before spending more time on model tuning.
+
+The preliminary neural model does not beat the TF-IDF baseline yet. This is not surprising because the run used only 300 training pairs and a simple proxy relevance label. Still, the run is useful because it confirms that the transformer model can be loaded, fine-tuned, saved locally, and evaluated with the same retrieval metrics as the baseline.
+
+One qualitative example is the query ``crabmeat, flour, lemon juice, onion'' from a Maryland cream of crab soup recipe. The neural model returned crabmeat stuffed shrimp, mock lobster casserole, decadent and easy crab bisque, Mediterranean lentil soup with spinach, and lobster rangoon. This suggests the model can capture some seafood/soup similarity, although not every top result is clearly relevant.
+
+\section*{Feasibility and Next Steps}
+
+The project is feasible because the dataset is cleaned, train/validation/test splits exist, the baseline is implemented, and a preliminary neural training run has produced real metrics. The main challenge is evaluation design: Food.com does not directly provide labels for ingredient-query relevance. The current Jaccard-overlap rule is reproducible but imperfect. Next, I will increase the number of neural training examples, tune the relevance threshold and query construction, and create a small manually labeled unseen-query set for final testing.
+
+\newpage
+\section*{References}
+
+Food.com Recipes and Interactions dataset, Kaggle. \url{https://www.kaggle.com/datasets/shuyangli94/food-com-recipes-and-user-interactions}
+
+Nils Reimers and Iryna Gurevych. Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. EMNLP-IJCNLP, 2019.
+
+PyTorch. \url{https://pytorch.org/}
+
+SentenceTransformers documentation. \url{https://www.sbert.net/}
+
+\end{document}
