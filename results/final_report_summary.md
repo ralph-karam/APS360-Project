@@ -33,7 +33,7 @@ Manual evaluation used 10 written ingredient queries against the held-out test s
 ## Files
 
 - Report source: `reports/final_report.tex`
-- Pipeline figure: `figures/final_architecture.png`
+- Report figures: `figures/ingredient_count_hist.png`, `figures/top_ingredients.png`
 - Validation metrics: `results/tfidf_metrics.json`, `results/sbert_metrics.json`
 - Manual query metrics: `results/manual_query_metrics.json`
 - Manual query examples: `results/manual_query_examples.md`
