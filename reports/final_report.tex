@@ -32,10 +32,9 @@ The main challenge is that the Food.com Recipes and Interactions dataset availab
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.47\textwidth]{ingredient_count_hist.png}
-\includegraphics[width=0.47\textwidth]{top_ingredients.png}
-\caption{Distribution of cleaned ingredient counts per recipe (left) and most frequent cleaned ingredients after preprocessing (right). These plots guided cleaning and confirmed that ingredient lists are short enough for direct retrieval models.}
-\label{fig:eda}
+\includegraphics[width=0.98\textwidth]{final_architecture.png}
+\caption{Overall retrieval pipeline. Ingredient queries are cleaned, passed through both the TF-IDF baseline and the fine-tuned Sentence-BERT model, and ranked against held-out recipe candidates.}
+\label{fig:pipeline}
 \end{figure}
 
 \section{Background and Related Work}
