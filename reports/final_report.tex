@@ -7,6 +7,7 @@
 \usepackage{url}
 \usepackage{booktabs}
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{microtype}
 \graphicspath{{../figures/}{figures/}}
 \hypersetup{hidelinks}
@@ -30,9 +31,9 @@ This project studies ingredient-based recipe recommendation. Given a short list 
 
 The main challenge is that the Food.com Recipes and Interactions dataset available through Kaggle \citep{li2019} does not contain direct labels for ingredient-query relevance. Ratings measure user feedback on recipes, not whether a recipe answers a new ingredient query. Therefore, I designed a reproducible offline evaluation using held-out recipes, partial ingredient queries, and overlap-based relevance labels, followed by a small manually written unseen-query test set.
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.98\textwidth]{final_architecture.png}
+\includegraphics[width=0.90\textwidth]{final_architecture.png}
 \caption{Overall retrieval pipeline. Ingredient queries are cleaned, passed through both the TF-IDF baseline and the fine-tuned Sentence-BERT model, and ranked against held-out recipe candidates.}
 \label{fig:pipeline}
 \end{figure}
