@@ -171,6 +171,8 @@ def main() -> None:
     parser.add_argument("--train", type=Path, default=TRAIN_PATH)
     parser.add_argument("--val", type=Path, default=VAL_PATH)
     parser.add_argument("--model-name", default="sentence-transformers/all-MiniLM-L6-v2")
+    parser.add_argument("--model-dir", type=Path, default=MODEL_DIR)
+    parser.add_argument("--allow-download", action="store_true")
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--max-train-examples", type=int, default=1000)
@@ -190,7 +192,7 @@ def main() -> None:
 
     train = pd.read_csv(args.train)
     val = pd.read_csv(args.val)
-    model = SentenceTransformer(args.model_name)
+    model = SentenceTransformer(args.model_name, local_files_only=not args.allow_download)
     train_examples = build_train_examples(train, args.max_train_examples, args.query_frac, args.seed)
     train_loader = DataLoader(train_examples, shuffle=True, batch_size=args.batch_size)
     train_loss = losses.MultipleNegativesRankingLoss(model)
@@ -202,8 +204,8 @@ def main() -> None:
         show_progress_bar=True,
     )
 
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    model.save(str(MODEL_DIR))
+    args.model_dir.mkdir(parents=True, exist_ok=True)
+    model.save(str(args.model_dir))
 
     metrics, examples = evaluate_model(
         model,
@@ -215,6 +217,7 @@ def main() -> None:
         args.seed,
     )
     metrics["model_name"] = args.model_name
+    metrics["model_dir"] = str(args.model_dir)
     metrics["epochs"] = args.epochs
     metrics["train_examples"] = len(train_examples)
 

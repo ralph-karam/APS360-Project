@@ -1,31 +1,31 @@
 # Sentence-BERT Qualitative Examples
 
 ## Example 1
-Query source recipe: maryland cream of crab soup
-Query: Ingredients: crabmeat, flour, lemon juice, onion
+Query source recipe: triple coconut macaroons   chocolate dipped coconut macaroon
+Query: Ingredients: cream of coconut, desiccated coconut, egg whites, semisweet chocolate
 Top recommendations:
-- crabmeat stuffed shrimp
-- mock lobster casserole
-- decadent and easy crab bisque
-- mediterranean lentil soup with spinach
-- linda s lobster rangoon
+- marshmallow lamingtons
+- chocolate mint pots de creme
+- french gateau marjolaine  marjolaine cake
+- maple caramel slice
+- double deck chocolate custards
 
 ## Example 2
-Query source recipe: vegy pizza
-Query: Ingredients: crescent rolls, vegetables
+Query source recipe: 20 minute garlic rosemary chicken   brown rice dinner
+Query: Ingredients: boneless skinless chicken breast halves, dried rosemary leaves, reduced sodium chicken broth, water
 Top recommendations:
-- cinnamon chip filled crescents
-- breezy s crescent pockets
-- crescent squares
-- smokies in a blankie
-- amazing white trash puff balls
+- moroccan chicken with dried fruit and olive topping
+- spinach  chicken  and wild rice soup  slow cooker
+- russian crock pot chicken
+- onion garlic soup
+- peppery maple chicken
 
 ## Example 3
-Query source recipe: steak in rum and mushroom sauce for two
-Query: Ingredients: butter, chuck eye steak, olive oil, rum
+Query source recipe: solo honey lime chicken and pasta
+Query: Ingredients: honey, lime
 Top recommendations:
-- texan roasted potatoes
-- rosemary rub beer butt   beer can chicken  w  bourbon
-- grilled marinated steaks with mushrooms and blue cheese
-- sliced grilled steak on blue cheese biscuits
-- grilled buttermilk ranch marinated chicken breast
+- mango dressing for green salads
+- grape butter
+- seared lemon halloumi
+- glacial mists cooler
+- honeydew margarita

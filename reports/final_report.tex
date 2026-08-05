@@ -1,0 +1,179 @@
+\documentclass[final]{article}
+
+\usepackage{APS360}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\graphicspath{{../figures/}{figures/}}
+\hypersetup{hidelinks}
+
+\title{Deep Learning-Based Recipe Recommendation Using Transformer Embeddings}
+
+\author{%
+  Ralph Karam \\
+  APS360: Fundamentals of Deep Learning\\
+  GitHub: \url{https://github.com/ralph-karam/APS360-Project}
+}
+
+\begin{document}
+
+\maketitle
+\vspace{-0.45in}
+
+\section{Introduction}
+
+This project studies ingredient-based recipe recommendation. Given a short list such as ``chicken, rice, garlic, onion'', the system ranks recipes that are likely to be useful for those ingredients. I compare a traditional information-retrieval baseline, TF-IDF with cosine similarity, against a neural retrieval model based on Sentence-BERT. The goal is not only to get high retrieval scores, but also to understand when lexical matching is enough and when transformer embeddings can help.
+
+The main challenge is that the Food.com Recipes and Interactions dataset available through Kaggle \citep{li2019} does not contain direct labels for ingredient-query relevance. Ratings measure user feedback on recipes, not whether a recipe answers a new ingredient query. Therefore, I designed a reproducible offline evaluation using held-out recipes, partial ingredient queries, and overlap-based relevance labels, followed by a small manually written unseen-query test set.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{final_architecture.png}
+\caption{Overall retrieval pipeline. Ingredient queries are cleaned, passed through both the TF-IDF baseline and the fine-tuned Sentence-BERT model, and ranked against held-out recipe candidates.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Background and Related Work}
+
+TF-IDF is a standard retrieval method that weights terms by how specific they are to a document collection \citep{salton1988}. It is a strong baseline for this project because recipe ingredients are short and exact word overlap is often meaningful. Transformer models \citep{vaswani2017} use self-attention to represent words in context and avoid some of the sequential limitations of recurrent networks. BERT \citep{devlin2019} showed that pretrained transformer representations can transfer well to downstream language tasks. Sentence-BERT \citep{reimers2019} adapts pretrained transformer models for efficient sentence-level similarity search using Siamese or triplet-style training.
+
+This project also relates to recipe understanding work such as Recipe1M \citep{salvador2017}, which connects food images and recipe text, and to the Food.com dataset introduced for recipe and interaction modeling \citep{li2019}. Compared with those larger systems, my scope is narrower: I focus on text-only ingredient retrieval, controlled train/validation/test splitting, and a direct comparison between a simple baseline and a fine-tuned neural embedding model.
+
+\section{Data Processing}
+
+The raw files used were \texttt{RAW\_recipes.csv} and \texttt{RAW\_interactions.csv}. I parsed the list-like ingredient column, lowercased text, removed punctuation, removed duplicate ingredients inside each recipe, and saved cleaned ingredient strings. Recipes were split by recipe ID into train, validation, and test sets so that the same recipe cannot appear in more than one split. The raw data, processed CSV files, caches, and model checkpoints are ignored by Git.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lr}
+\toprule
+Statistic & Value \\
+\midrule
+Recipes & 231,637 \\
+Interactions & 1,132,367 \\
+Unique cleaned ingredients & 14,912 \\
+Average / median ingredients per recipe & 9.05 / 9.00 \\
+Train / validation / test recipes & 162,145 / 34,746 / 34,746 \\
+Missing recipe names / descriptions / reviews & 1 / 4,979 / 169 \\
+Mean interaction rating & 4.41 \\
+\bottomrule
+\end{tabular}
+\caption{Dataset statistics after preprocessing. The most common cleaned ingredients were salt, butter, sugar, onion, water, eggs, olive oil, flour, milk, and garlic cloves.}
+\label{tab:data}
+\end{table}
+
+The rating distribution is highly positive: 816,364 interactions have rating 5, while 60,847 have rating 0. Because this does not directly define ingredient-query relevance, ratings were used only for exploratory analysis, not as the main retrieval label.
+
+\section{Architecture and Training}
+
+For both models, each recipe is represented using cleaned ingredient text. During validation, I create a query by showing only about half of a validation recipe's ingredients. The source recipe is removed from the ranking list so a model cannot get credit for simply returning the recipe that generated the query. A different candidate recipe is counted as relevant if its full cleaned ingredient set has Jaccard similarity at least 0.25 with the source recipe. I chose 0.25 because it usually indicates meaningful ingredient overlap while still leaving multiple relevant candidates for ranking metrics. This label is a proxy, but it is reproducible and avoids using the test set during model development.
+
+\subsection{Baseline Model}
+
+The baseline fits a \texttt{TfidfVectorizer} on training ingredient text only. Validation and test queries are transformed with the same vectorizer, and recipes are ranked by cosine similarity. This model has no learned neural parameters, but it is well matched to ingredient search because exact ingredient names are often the strongest signal.
+
+\subsection{Sentence-BERT Model}
+
+The primary model uses the pretrained Sentence-BERT model \texttt{sentence-transformers/all-MiniLM-L6-v2}. I fine-tuned it in PyTorch through SentenceTransformers \citep{pytorch,sbert} using Multiple Negatives Ranking Loss. Each training pair contains a partial ingredient query and the corresponding full recipe text. The final run continued from the preliminary progress-report checkpoint and trained for one additional epoch on 5,000 generated training pairs. This makes the transformer model a project-specific retrieval model rather than only an unchanged pretrained encoder.
+
+\section{Results}
+
+Validation used 5,000 validation candidate recipes and 224 evaluated validation queries that had at least one relevant candidate under the Jaccard rule. TF-IDF and Sentence-BERT were evaluated on the same split and with the same ranking metrics.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Model & Precision@5 & Recall@5 & MRR@10 & nDCG@10 \\
+\midrule
+TF-IDF & 0.1991 & 0.0886 & 0.3795 & 0.2401 \\
+Sentence-BERT & 0.2009 & 0.1078 & 0.3381 & 0.2366 \\
+\bottomrule
+\end{tabular}
+\caption{Validation retrieval results.}
+\label{tab:val-results}
+\end{table}
+
+The neural model slightly improved Precision@5 and Recall@5, but TF-IDF had better MRR@10 and nDCG@10. This suggests the transformer retrieved a few more relevant recipes overall, while TF-IDF often placed the first relevant recipe earlier. This is reasonable because short ingredient queries reward exact lexical overlap, and TF-IDF is very strong for that case.
+
+\section{Qualitative and New-Data Evaluation}
+
+For new-data testing, I wrote 10 ingredient queries that were not generated from the dataset, such as ``eggs milk cheddar cheese'', ``tofu soy sauce ginger garlic'', and ``lentils carrots celery onion''. The candidate catalogue was the held-out test split with 34,746 recipes. A returned recipe was counted as relevant if at least half of the query terms appeared in its cleaned ingredients, with a minimum of two matched terms. This was documented before running the script.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Model & Manual Precision@5 & Best query coverage \\
+\midrule
+TF-IDF & 0.94 & 0.975 \\
+Sentence-BERT & 0.98 & 0.930 \\
+\bottomrule
+\end{tabular}
+\caption{Evaluation on 10 manually written unseen ingredient queries.}
+\label{tab:manual-results}
+\end{table}
+
+Both models produced useful recommendations. For ``salmon lemon dill butter'', TF-IDF returned recipes including \textit{red lobster broiled dill salmon}, \textit{poached salmon}, and \textit{grilled salmon with mustard dill sauce}. Sentence-BERT also returned \textit{red lobster broiled dill salmon}, \textit{poached salmon}, and \textit{grilled glazed salmon}. However, the qualitative results also reveal the limits of automatic labels. For the tofu query, Sentence-BERT returned several tofu or soy-sauce recipes, but also \textit{steamed chorizo dim sims}, which is not a good vegetarian tofu recommendation even though the overlap rule can still mark recipes as relevant. This shows why a final deployed system would need human relevance labels, dietary filters, and better query intent handling.
+
+\section{Discussion and Ethics}
+
+The main technical risk was evaluation-label design. Since there are no direct query-recipe labels, the Jaccard and manual-overlap rules are useful but imperfect. They can over-credit recipes that share common ingredients and under-credit recipes that are semantically related with different wording. Dataset size was another practical issue: the full recipe set is large enough that embedding all candidates repeatedly is slow on a laptop, so I used sampled validation candidates for development while reserving the full test split for the manual-query experiment.
+
+The project difficulty came from building the full pipeline rather than only calling a pretrained model: cleaning the Food.com data, preventing recipe leakage, constructing partial-query training examples, fine-tuning a transformer retrieval model, implementing TF-IDF, computing ranking metrics, and comparing qualitative failures. If I continued this project, I would tune the number of training pairs, add harder negative examples, evaluate with manually labeled relevance judgments, and test retrieval latency.
+
+Ethically, recipe recommendation systems can create risks around allergies, religious or cultural dietary restrictions, nutrition claims, and biased popularity patterns. This project should not be used as medical or dietary advice. A real system should make ingredient matches transparent, allow allergy and diet filters, and avoid claiming that a recipe is healthy simply because it ranks highly.
+
+\newpage
+\section*{References}
+
+\begin{thebibliography}{9}
+\bibitem[Devlin et~al.(2019)]{devlin2019}
+Jacob Devlin, Ming-Wei Chang, Kenton Lee, and Kristina Toutanova.
+\newblock BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding.
+\newblock NAACL, 2019.
+
+\bibitem[Li(2019)]{li2019}
+Shuyang Li.
+\newblock Food.com Recipes and Interactions dataset.
+\newblock Kaggle. \url{https://www.kaggle.com/datasets/shuyangli94/food-com-recipes-and-user-interactions}
+
+\bibitem[PyTorch Contributors]{pytorch}
+PyTorch Contributors.
+\newblock PyTorch.
+\newblock \url{https://pytorch.org/}
+
+\bibitem[Reimers and Gurevych(2019)]{reimers2019}
+Nils Reimers and Iryna Gurevych.
+\newblock Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks.
+\newblock EMNLP-IJCNLP, 2019.
+
+\bibitem[Salton and Buckley(1988)]{salton1988}
+Gerard Salton and Christopher Buckley.
+\newblock Term-weighting approaches in automatic text retrieval.
+\newblock Information Processing and Management, 1988.
+
+\bibitem[Salvador et~al.(2017)]{salvador2017}
+Amaia Salvador, Nicholas Hynes, Yusuf Aytar, Javier Marin, Ferda Ofli, Ingmar Weber, and Antonio Torralba.
+\newblock Learning Cross-modal Embeddings for Cooking Recipes and Food Images.
+\newblock CVPR, 2017.
+
+\bibitem[SentenceTransformers Contributors]{sbert}
+SentenceTransformers Contributors.
+\newblock SentenceTransformers documentation.
+\newblock \url{https://www.sbert.net/}
+
+\bibitem[Vaswani et~al.(2017)]{vaswani2017}
+Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan Gomez, Lukasz Kaiser, and Illia Polosukhin.
+\newblock Attention Is All You Need.
+\newblock NeurIPS, 2017.
+\end{thebibliography}
+
+\end{document}

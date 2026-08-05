@@ -1,13 +1,14 @@
 {
-  "precision_at_5": 0.123943661971831,
-  "recall_at_5": 0.10215987226989572,
-  "mrr_at_10": 0.256505700871898,
-  "ndcg_at_10": 0.17775688466753528,
-  "evaluated_queries": 71,
-  "validation_candidate_recipes": 2000,
+  "precision_at_5": 0.20089285714285718,
+  "recall_at_5": 0.10780966018772849,
+  "mrr_at_10": 0.3380792942176871,
+  "ndcg_at_10": 0.23660622718458427,
+  "evaluated_queries": 224,
+  "validation_candidate_recipes": 5000,
   "relevance_threshold": 0.25,
   "query_fraction": 0.5,
-  "model_name": "sentence-transformers/all-MiniLM-L6-v2",
+  "model_name": "models/progress_sbert",
+  "model_dir": "models/final_sbert",
   "epochs": 1,
-  "train_examples": 300
+  "train_examples": 5000
 }

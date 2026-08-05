@@ -1,0 +1,14 @@
+{
+  "label_rule": "A result is relevant when at least half of query terms are present in cleaned ingredients, with a minimum of two matched terms.",
+  "candidate_recipes": 34746,
+  "tfidf": {
+    "manual_queries": 10,
+    "precision_at_5": 0.9400000000000001,
+    "best_query_coverage": 0.975
+  },
+  "sbert": {
+    "manual_queries": 10,
+    "precision_at_5": 0.9800000000000001,
+    "best_query_coverage": 0.93
+  }
+}

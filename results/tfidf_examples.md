@@ -1,31 +1,31 @@
 # TF-IDF Qualitative Examples
 
 ## Example 1
-Query source recipe: maryland cream of crab soup
-Query ingredients: crabmeat, light cream, old bay seasoning, parsley
+Query source recipe: triple coconut macaroons   chocolate dipped coconut macaroon
+Query ingredients: cream of coconut, light corn syrup, salt, sweetened flaked coconut
 Top recommendations:
-- crabmeat stuffed shrimp
-- maryland steamed shrimp
-- tom s manhattan clam chowder
-- baked  fried  chicken thighs
-- crab   artichoke dip
+- coconut shortcakes
+- maja blanca  creamy milk pudding
+- coconutty carrots
+- acapulco gold   virgin cocktail
+- toasted coconut marshmallow squares
 
 ## Example 2
-Query source recipe: vegy pizza
-Query ingredients: crescent rolls, hidden valley original ranch dressing
+Query source recipe: 20 minute garlic rosemary chicken   brown rice dinner
+Query ingredients: boneless skinless chicken breast halves, dried rosemary leaves, garlic powder, minute brown rice
 Top recommendations:
-- hidden valley warm chick   veg salad  rsc
-- cinnamon chip filled crescents
-- breezy s crescent pockets
-- bacon cheese  puff appetizers
-- amazing white trash puff balls
+- sour cream chicken paprika
+- melt in your mouth chicken breasts
+- honey mustard chicken
+- seasoned long grain   wild rice mix  uncle ben s style
+- suya  nigerian chicken skewers
 
 ## Example 3
-Query source recipe: steak in rum and mushroom sauce for two
-Query ingredients: flour, olive oil, rum, water
+Query source recipe: solo honey lime chicken and pasta
+Query ingredients: lime, olive oil
 Top recommendations:
-- coco loco  royal caribbean s version
-- italian struffoli
-- french honey bread abm
-- voodoo chicken with sweet and sour onions   robin miller
-- fried bannock
+- olive paste
+- cilantro lime vinaigrette
+- rum island thighs
+- margarita chicken
+- i vant to drink your blue blood
