@@ -25,6 +25,8 @@ Validation used 5,000 candidate recipes and 224 evaluated validation queries. Re
 
 Manual evaluation used 10 written ingredient queries against the held-out test split with 34,746 candidate recipes. A result was relevant if at least half of query terms appeared in cleaned ingredients, with a minimum of two matched terms.
 
+Best query coverage is the maximum fraction of input ingredients matched by any of the top-five retrieved recipes, averaged across queries. This is an overlap-based proxy rather than a blinded human relevance judgment.
+
 | Model | Manual Precision@5 | Best query coverage |
 | --- | ---: | ---: |
 | TF-IDF | 0.94 | 0.975 |
